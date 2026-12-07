@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Environment variables
+.env
+.env.*
+
+# Python environments
+.venv/
+venv/
+
+# FastAPI backup - keep locally, don't push
+backend-fastapi-backup/
+
+# Build files
+dist/
