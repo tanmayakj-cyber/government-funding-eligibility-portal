@@ -7,7 +7,7 @@ const connectDB = require("./config/db");
 
 const authRoutes = require("./routes/authRoutes");
 const studentRoutes = require("./routes/studentRoutes");
-
+const lecturerRoutes = require("./routes/lecturerRoutes");
 const app = express();
 
 // Middleware
@@ -25,7 +25,7 @@ app.get("/", (req, res) => {
 // API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/student", studentRoutes);
-
+app.use("/api/lecturer", lecturerRoutes);
 // Start server after database connection
 const PORT = process.env.PORT || 5000;
 
