@@ -1,203 +1,194 @@
 
+import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
   Routes,
   Route,
   NavLink,
-  Link
+  Link,
+  Navigate,
+  Outlet,
+  useNavigate
 } from 'react-router-dom'
 
 import SubmitProject from './pages/SubmitProject'
 import Themes from './pages/Themes'
 import Login from './pages/Login'
+import Register from './pages/Register'
+import MyProjects from './pages/MyProjects'
 import LecturerDashboard from './pages/LecturerDashboard'
 import ProjectDetails from './pages/ProjectDetails'
+import ProtectedRoute from './components/ProtectedRoute'
+
+import api from './services/api'
 import './App.css'
 
 
 // STUDENT DASHBOARD
 function Dashboard() {
+  const [projects, setProjects] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const response = await api.get('/student/projects/my')
+        const data = response.data.data
+
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.projects)
+            ? data.projects
+            : []
+
+        setProjects(list)
+      } catch (error) {
+        console.error('Unable to fetch projects:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchProjects()
+  }, [])
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}')
+
+  const assessed = projects.filter(
+    project => project.status?.toLowerCase() === 'assessed'
+  ).length
+
+  const pending = projects.length - assessed
+
   return (
-    <>
-      <section className="welcome-section">
-        <div>
-          <p className="eyebrow">STUDENT PROJECT PORTAL</p>
-          <h1>Welcome back!</h1>
-          <p>
-            Manage your project submissions and assess their
-            alignment with KSCST programme themes.
-          </p>
-        </div>
-        <div className="welcome-icon">🎓</div>
+    <div className="page-container">
+      <section className="dashboard-heading">
+        <p className="eyebrow">STUDENT PROJECT PORTAL</p>
+        <h1>Welcome back, {user.name || 'Student'}!</h1>
+        <p>
+          Manage your project submissions and explore their
+          alignment with KSCST programme themes.
+        </p>
       </section>
 
       <section className="stats-grid">
         <div className="stat-card">
-          <span className="stat-icon blue">▤</span>
           <p>Total Projects</p>
-          <h2>0</h2>
+          <h2>{loading ? '...' : projects.length}</h2>
           <small>Projects submitted</small>
         </div>
 
         <div className="stat-card">
-          <span className="stat-icon green">✓</span>
           <p>Assessed Projects</p>
-          <h2>0</h2>
-          <small>Matching assessment completed</small>
+          <h2>{loading ? '...' : assessed}</h2>
+          <small>Assessment completed</small>
         </div>
 
         <div className="stat-card">
-          <span className="stat-icon orange">◷</span>
           <p>Pending Projects</p>
-          <h2>0</h2>
+          <h2>{loading ? '...' : pending}</h2>
           <small>Awaiting assessment</small>
         </div>
       </section>
 
-      <section className="content-grid">
-        <div className="panel project-panel">
-          <div className="panel-heading">
-            <div>
-              <h2>Start a New Project</h2>
-              <p>
-                Submit your project for preliminary theme assessment.
-              </p>
-            </div>
-            <span className="panel-icon">＋</span>
-          </div>
+      <section className="recent-project">
+        <h2>Start a New Project</h2>
+        <p>
+          Submit your project details for preliminary
+          KSCST theme assessment.
+        </p>
+        <Link to="/submit" className="primary-btn">
+          + Submit New Project
+        </Link>
+      </section>
 
+      <section className="recent-project">
+        <h2>My Project Submissions</h2>
+
+        {loading ? (
+          <p>Loading your projects...</p>
+        ) : projects.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-icon">📄</div>
-            <h3>Ready to submit your project?</h3>
-            <p>
-              Enter your project title, problem statement,
-              domain and team details to begin.
-            </p>
-            <Link to="/submit" className="primary-btn">
-              + Submit New Project
-            </Link>
+            <h3>No projects submitted yet</h3>
+            <p>Your submitted projects will appear here.</p>
           </div>
-        </div>
+        ) : (
+          projects.slice(0, 3).map(project => (
+            <div key={project._id}>
+              <h3>{project.projectTitle}</h3>
+              <p>Status: {project.status || 'Submitted'}</p>
+            </div>
+          ))
+        )}
 
-        <div className="panel info-panel">
-          <h2>About KSCST SPP</h2>
-          <p>
-            The Student Project Programme supports student
-            projects across various engineering and science disciplines.
-          </p>
-
-          <div className="info-highlight">
-            <strong>19 Broad Indicative Themes</strong>
-            <p>Explore themes relevant to your project.</p>
-          </div>
-        </div>
+        <Link to="/projects">View all projects →</Link>
       </section>
-
-      <section className="panel submissions-panel">
-        <div className="panel-heading">
-          <div>
-            <h2>My Project Submissions</h2>
-            <p>Track your submitted project assessments.</p>
-          </div>
-          <span className="status-badge">No submissions</span>
-        </div>
-
-        <div className="table-empty">
-          <span>📂</span>
-          <p>No projects submitted yet.</p>
-        </div>
-      </section>
-    </>
+    </div>
   )
 }
 
-// STUDENT PORTAL
-function StudentPortal() {
+
+// STUDENT PROFILE
+function Profile() {
+  const user = JSON.parse(localStorage.getItem('user') || '{}')
+
   return (
-    <div className="app-layout">
+    <div className="page-container">
+      <h1>My Profile</h1>
+      <p>View your registered account details.</p>
 
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-icon">K</div>
-          <div>
-            <h2>Project Portal</h2>
-            <p>Student Workspace</p>
-          </div>
-        </div>
+      <div className="recent-project">
+        <p><strong>Name:</strong> {user.name || 'Not available'}</p>
+        <p><strong>Email:</strong> {user.email || 'Not available'}</p>
+        <p><strong>Role:</strong> {user.role || 'Student'}</p>
+        <p><strong>USN:</strong> {user.usn || 'Not available'}</p>
+      </div>
+    </div>
+  )
+}
 
-        <p className="nav-heading">MENU</p>
+
+// STUDENT LAYOUT
+function StudentLayout() {
+  const navigate = useNavigate()
+  const user = JSON.parse(localStorage.getItem('user') || '{}')
+
+  const handleLogout = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    navigate('/login')
+  }
+
+  return (
+    <div className="student-layout">
+      <header className="navbar">
+        <Link to="/" className="brand">
+          <span className="brand-icon">K</span>
+          <span>Project Portal</span>
+        </Link>
 
         <nav>
-          <NavLink to="/" end className={({ isActive }) =>
-            isActive ? 'nav-link active' : 'nav-link'
-          }>
-            ▦ Dashboard
-          </NavLink>
-
-          <NavLink to="/submit" className={({ isActive }) =>
-            isActive ? 'nav-link active' : 'nav-link'
-          }>
-            ＋ Submit Project
-          </NavLink>
-
-          <NavLink to="/projects" className={({ isActive }) =>
-            isActive ? 'nav-link active' : 'nav-link'
-          }>
-            ▤ My Projects
-          </NavLink>
-
-          <NavLink to="/themes" className={({ isActive }) =>
-            isActive ? 'nav-link active' : 'nav-link'
-          }>
-            ◇ KSCST Themes
-          </NavLink>
-
-          <NavLink to="/profile" className={({ isActive }) =>
-            isActive ? 'nav-link active' : 'nav-link'
-          }>
-            ◯ My Profile
-          </NavLink>
+          <NavLink to="/" end>Dashboard</NavLink>
+          <NavLink to="/submit">Submit Project</NavLink>
+          <NavLink to="/projects">My Projects</NavLink>
+          <NavLink to="/themes">KSCST Themes</NavLink>
+          <NavLink to="/profile">Profile</NavLink>
         </nav>
 
-        <div className="sidebar-bottom">
-          <p>Student Project Programme</p>
-          <strong>KSCST – 50th Series</strong>
-          <small>Academic Year 2026–27</small>
+        <div className="navbar-user">
+          <span>{user.name || 'Student'}</span>
+          <button onClick={handleLogout}>Logout</button>
         </div>
-      </aside>
+      </header>
 
-      <main className="main-content">
-        <header className="topbar">
-          <div>
-            <p className="breadcrumb">Student Workspace</p>
-            <h2>Student Portal</h2>
-          </div>
+      <Outlet />
 
-          <div className="profile">
-            <div className="avatar">S</div>
-            <div>
-              <strong>Student</strong>
-              <small>Student Account</small>
-            </div>
-          </div>
-        </header>
-
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/submit" element={<SubmitProject />} />
-          <Route path="/themes" element={<Themes />} />
-          <Route path="/projects" element={<h2>My Projects</h2>} />
-          <Route path="/profile" element={<h2>My Profile</h2>} />
-        </Routes>
-
-        <footer>
-          Student Project Funding Assessment Portal
-          <span>
-            Preliminary assessment only · Not an official KSCST decision
-          </span>
-        </footer>
-      </main>
-
+      <footer>
+        Student Project Funding Assessment Portal
+        <span>
+          Preliminary assessment only · Not an official KSCST decision
+        </span>
+      </footer>
     </div>
   )
 }
@@ -208,16 +199,33 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+
+        {/* Public routes */}
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
-        <Route path="/lecturer" element={<LecturerDashboard />} />
+        {/* Student routes */}
+        <Route element={<ProtectedRoute allowedRole="student" />}>
+          <Route element={<StudentLayout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/submit" element={<SubmitProject />} />
+            <Route path="/projects" element={<MyProjects />} />
+            <Route path="/themes" element={<Themes />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
+        </Route>
 
-        <Route
-          path="/lecturer/submissions/:id"
-          element={<ProjectDetails />}
-        />
+        {/* Lecturer routes */}
+        <Route element={<ProtectedRoute allowedRole="lecturer" />}>
+          <Route path="/lecturer" element={<LecturerDashboard />} />
+          <Route
+            path="/lecturer/submissions/:id"
+            element={<ProjectDetails />}
+          />
+        </Route>
 
-        <Route path="/*" element={<StudentPortal />} />
+        {/* Unknown routes */}
+        <Route path="*" element={<Navigate to="/login" replace />} />
 
       </Routes>
     </BrowserRouter>

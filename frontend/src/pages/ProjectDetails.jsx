@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../services/api'
 import '../styles/ProjectDetails.css'
@@ -18,9 +18,11 @@ function ProjectDetails() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
-  const fetchProjectDetails = async () => {
+  // Fetch project details
+  const fetchProjectDetails = useCallback(async () => {
     try {
       setError('')
+
       const response = await api.get(`/lecturer/submissions/${id}`)
 
       const data = response.data.data
@@ -37,16 +39,49 @@ function ProjectDetails() {
     } finally {
       setLoading(false)
     }
-  }
-
-  useEffect(() => {
-    const loadDetails = async () => {
-      await fetchProjectDetails()
-    }
-
-    loadDetails()
   }, [id])
 
+  // Load project details when ID changes
+  // Load project details when ID changes
+useEffect(() => {
+  let ignore = false
+
+  const loadProjectDetails = async () => {
+    try {
+      setError('')
+
+      const response = await api.get(`/lecturer/submissions/${id}`)
+
+      if (ignore) return
+
+      const data = response.data.data
+      const projectData = data.project || data.submission || data
+
+      setProject(projectData)
+      setAssessment(data.assessment || projectData.assessment || null)
+      setReviews(data.reviews || projectData.reviews || [])
+    } catch (err) {
+      if (!ignore) {
+        setError(
+          err.response?.data?.message ||
+          'Unable to load project details.'
+        )
+      }
+    } finally {
+      if (!ignore) {
+        setLoading(false)
+      }
+    }
+  }
+
+  loadProjectDetails()
+
+  return () => {
+    ignore = true
+  }
+}, [id])
+
+  // Handle lecturer evaluation
   const handleReview = async (e) => {
     e.preventDefault()
 
@@ -80,7 +115,11 @@ function ProjectDetails() {
   }
 
   if (loading) {
-    return <div className="details-message">Loading project details...</div>
+    return (
+      <div className="details-message">
+        Loading project details...
+      </div>
+    )
   }
 
   if (error && !project) {
@@ -193,7 +232,9 @@ function ProjectDetails() {
 
         <div className="problem-statement">
           <label>Problem Statement</label>
-          <p>{project.problemStatement || 'No problem statement available.'}</p>
+          <p>
+            {project.problemStatement || 'No problem statement available.'}
+          </p>
         </div>
 
         <div className="team-section">
@@ -202,7 +243,10 @@ function ProjectDetails() {
           {project.teamMembers?.length ? (
             <div className="team-list">
               {project.teamMembers.map((member, index) => (
-                <div className="team-member" key={`${member.usn}-${index}`}>
+                <div
+                  className="team-member"
+                  key={`${member.usn}-${index}`}
+                >
                   <strong>{member.name}</strong>
                   <span>{member.usn}</span>
                 </div>
@@ -223,24 +267,34 @@ function ProjectDetails() {
             <label>Overall Matching Percentage</label>
             <h3>{assessment?.matchingPercentage ?? 0}%</h3>
           </div>
+
           <span>Preliminary keyword-based assessment</span>
         </div>
 
         <div className="theme-columns">
+
           <div>
             <h3>Matched Themes ({matchedThemes.length})</h3>
 
-            {matchedThemes.length ? matchedThemes.map(theme => (
-              <div className="theme-result matched-theme" key={theme.themeId}>
-                <div>
-                  <strong>{theme.themeName}</strong>
-                  <span>{theme.matchPercentage}% match</span>
+            {matchedThemes.length ? (
+              matchedThemes.map(theme => (
+                <div
+                  className="theme-result matched-theme"
+                  key={theme.themeId}
+                >
+                  <div>
+                    <strong>{theme.themeName}</strong>
+                    <span>{theme.matchPercentage}% match</span>
+                  </div>
+
+                  <div className="theme-progress">
+                    <div
+                      style={{ width: `${theme.matchPercentage}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="theme-progress">
-                  <div style={{ width: `${theme.matchPercentage}%` }} />
-                </div>
-              </div>
-            )) : (
+              ))
+            ) : (
               <p>No matching themes identified.</p>
             )}
           </div>
@@ -248,18 +302,25 @@ function ProjectDetails() {
           <div>
             <h3>Unmatched Themes ({unmatchedThemes.length})</h3>
 
-            {unmatchedThemes.length ? unmatchedThemes.map(theme => (
-              <div className="theme-result unmatched-theme" key={theme.themeId}>
-                {theme.themeName}
-              </div>
-            )) : (
+            {unmatchedThemes.length ? (
+              unmatchedThemes.map(theme => (
+                <div
+                  className="theme-result unmatched-theme"
+                  key={theme.themeId}
+                >
+                  {theme.themeName}
+                </div>
+              ))
+            ) : (
               <p>No unmatched themes.</p>
             )}
           </div>
+
         </div>
 
         <p className="assessment-summary">
-          {assessment?.assessmentSummary || 'No assessment summary available.'}
+          {assessment?.assessmentSummary ||
+            'No assessment summary available.'}
         </p>
 
         <p className="assessment-note">
@@ -272,13 +333,15 @@ function ProjectDetails() {
       <section className="details-card">
         <h2>Previous Evaluation Remarks</h2>
 
-        {reviews.length ? reviews.map(review => (
-          <div className="review-entry" key={review._id}>
-            <strong>{review.lecturerId?.name || 'Lecturer'}</strong>
-            <span>{review.decision.replace('_', ' ')}</span>
-            <p>{review.remarks}</p>
-          </div>
-        )) : (
+        {reviews.length ? (
+          reviews.map(review => (
+            <div className="review-entry" key={review._id}>
+              <strong>{review.lecturerId?.name || 'Lecturer'}</strong>
+              <span>{review.decision.replace('_', ' ')}</span>
+              <p>{review.remarks}</p>
+            </div>
+          ))
+        ) : (
           <p>No previous evaluations recorded.</p>
         )}
       </section>

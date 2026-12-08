@@ -26,17 +26,19 @@ const themeKeywords = {
 
 export function matchThemes(project) {
   const projectText = `
-    ${project.projectTitle}
-    ${project.problemStatement}
-    ${project.domain}
+    ${project.projectTitle || ''}
+    ${project.problemStatement || ''}
+    ${project.domain || ''}
   `.toLowerCase()
 
   const results = kscstThemes.map((theme) => {
     const keywords = themeKeywords[theme.id] || []
 
-    const matchedKeywords = keywords.filter((keyword) =>
-      projectText.includes(keyword.toLowerCase())
-    )
+    const matchedKeywords = keywords.filter((keyword) => {
+      const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const regex = new RegExp(`\\b${escapedKeyword}\\b`, 'i')
+      return regex.test(projectText)
+    })
 
     const score = keywords.length > 0
       ? Math.round((matchedKeywords.length / keywords.length) * 100)
